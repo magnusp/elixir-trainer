@@ -11,6 +11,20 @@ Start with these three foundation exercises:
 The modules are stubs that raise `"not implemented: Module.function/arity"`,
 so every test fails until the corresponding function has a working implementation.
 
+## First-time setup
+
+Create a personal solution branch from `main` and enable the repository hooks:
+
+```sh
+git switch main
+git pull --ff-only
+git switch -c solution/<your-name>
+git config core.hooksPath .githooks
+```
+
+The hooks refuse commits and pushes to `main` that add solution implementations;
+new exercises belong on `main`, while solutions stay on your personal branch.
+
 ## Workflow
 
 1. Read the `@moduledoc`, `@doc`, and `@spec` in the exercise file.

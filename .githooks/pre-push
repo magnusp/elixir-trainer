@@ -1,0 +1,12 @@
+#!/usr/bin/env sh
+set -eu
+
+repo_root="$(git rev-parse --show-toplevel)"
+checker="$repo_root/.githooks/check_main_solutions.exs"
+zero=0000000000000000000000000000000000000000
+
+while read -r _local_ref local_sha remote_ref _remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ] && [ "$local_sha" != "$zero" ]; then
+    elixir "$checker" ref "$local_sha"
+  fi
+done

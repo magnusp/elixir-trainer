@@ -68,6 +68,19 @@ git rebase main
 
 New exercises are added as new stub/test files on `main`, so this rebase should normally be conflict-free.
 
+### Main-protection hooks
+Versioned hooks live in `.githooks/`:
+- `.githooks/pre-commit` checks the Git index when committing on `main`.
+- `.githooks/pre-push` checks the pushed commit whenever pushing to `refs/heads/main`.
+
+The hooks reject any exercise module under `exercises/` (except `exercise_stub.ex`)
+whose function definitions do not call `ElixirTrainer.ExerciseStub.not_implemented/3`.
+Enable them once per clone:
+```sh
+git config core.hooksPath .githooks
+```
+Never bypass the hooks with `--no-verify` when committing or pushing to `main`.
+
 ### Agent branch checks
 - At the start of a task, check `git branch --show-current`.
 - **If asked to scaffold a new exercise:**
