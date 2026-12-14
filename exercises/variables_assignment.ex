@@ -35,8 +35,8 @@ defmodule ElixirTrainer.Exercises.VariablesAssignment do
       {2, 1}
   """
   @spec swap({term(), term()}) :: {term(), term()}
-  def swap(_pair) do
-    ElixirTrainer.ExerciseStub.not_implemented(__MODULE__, :swap, 1)
+  def swap({a, b}) do
+    {b, a}
   end
 
   @doc """
@@ -46,8 +46,10 @@ defmodule ElixirTrainer.Exercises.VariablesAssignment do
   and return both the original and rebound values.
   """
   @spec double_with_original(integer()) :: {integer(), integer()}
-  def double_with_original(_value) do
-    ElixirTrainer.ExerciseStub.not_implemented(__MODULE__, :double_with_original, 1)
+  def double_with_original(value) when is_integer(value) do
+    original = value
+    value = value * 2
+    {original, value}
   end
 
   @doc """
@@ -58,7 +60,12 @@ defmodule ElixirTrainer.Exercises.VariablesAssignment do
   empty list or when the first element does not match `expected`.
   """
   @spec first_matches?(term(), [term()]) :: boolean()
-  def first_matches?(_expected, _list) do
-    ElixirTrainer.ExerciseStub.not_implemented(__MODULE__, :first_matches?, 2)
+  def first_matches?(_, []), do: false
+
+  def first_matches?(expected, [head | _]) do
+    case head do
+      ^expected -> true
+      _ -> false
+    end
   end
 end
