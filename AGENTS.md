@@ -97,6 +97,46 @@ Never bypass the hooks with `--no-verify` when committing or pushing to `main`.
 - Run full test suite: `mix test`
 - Check formatting: `mix format --check-formatted`
 - Static analysis (when reviewing): `mix credo --strict`
+- In Delta's sandboxed Linux terminal, run Mix through `mise run mix-sandbox ...` (see below) instead of `mix`.
+
+### Delta sandboxed terminal (Linux)
+
+In Delta's Linux terminal, any sandboxed permissions profile makes `mix` fail
+with `could not touch ...: read-only file system` (`File.touch/2` returns
+`:erofs`). Delta's sandbox keeps mounts read-only and does not broker
+`futimens` on a read-only file descriptor; shell `touch` works, but the BEAM
+opens the file read-only before stamping it. Switching to Unrestricted avoids
+the failure at the cost of the OS sandbox. The bug is fixed upstream in Zed
+(PR #68244, merged 2026-12-14), so later Delta releases should make plain
+`mix` work again.
+
+While this Delta version is affected, run Mix commands in the sandboxed
+terminal through the `mix-sandbox` mise task. It forwards every argument to
+`mix`:
+
+```sh
+mise run mix-sandbox test --no-deps-check
+mise run mix-sandbox test --no-deps-check test/exercises/<name>_test.exs
+mise run mix-sandbox format --check-formatted
+```
+
+`--no-deps-check` is needed in Delta's managed worktrees because `deps/` is
+not fetched there; the only dependency (`mix_test_watch`) is not needed for
+tests or formatting. Plain `mix ...` remains correct in a normal terminal.
+
+How it works: `scripts/mix-sandbox` runs `scripts/mix_sandbox_shim.exs`. The
+builder first probes native `File.touch/2` on `_build/mix_sandbox/` and the
+temp dir; when both succeed, it prints a `mix-sandbox: ... no longer needed`
+notice to stderr, exits with status 10, and the launcher runs plain `mix`
+without the shim. While the probe still fails, the builder copies the active
+Elixir's `lib/elixir/lib/file.ex` to `_build/mix_sandbox/` and patches `touch/2`
+to keep the original timestamp call and, on `:erofs`, fall back to
+`System.cmd("touch", ["-d", "@<posix>", path])`. The compiled `File` module is
+prepended with `elixir -pa` before the `mix` script. The shim is rebuilt when
+the patched source digest changes, needs no extra sandbox grants, and writes
+only under `_build/`. The task is Linux-only (GNU `touch -d @<epoch>`); the
+builder fails loudly if a future Elixir changes `File.touch/2`'s source. Once
+Delta includes the Zed fix, plain `mix` works and the notice replaces the shim.
 
 ## Workflow Loop
 1. **Scaffold (`new exercise`, on `main` only):** Create a stub module in `exercises/<topic>.ex` with `@moduledoc` (problem statement, constraints, edge cases) and `@spec` definitions, plus a comprehensive `ExUnit` suite in `test/exercises/<topic>_test.exs` covering happy paths, edge cases, and concurrency/process behavior.
