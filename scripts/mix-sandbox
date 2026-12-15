@@ -1,0 +1,29 @@
+#!/bin/sh
+# Run mix through the File.touch shim described in AGENTS.md
+# ("Delta sandboxed terminal"). All arguments are forwarded to mix.
+set -eu
+
+script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+root=$(CDPATH= cd -- "$script_dir/.." && pwd)
+cd "$root"
+
+elixir_bin=$(command -v elixir)
+elixir_dir=$(dirname -- "$elixir_bin")
+shim_ebin="$root/_build/mix_sandbox/ebin"
+
+if [ -x "$elixir_dir/mix" ]; then
+  mix_bin="$elixir_dir/mix"
+else
+  mix_bin=$(command -v mix)
+fi
+
+if "$elixir_bin" "$script_dir/mix_sandbox_shim.exs"; then
+  exec "$elixir_bin" -pa "$shim_ebin" "$mix_bin" "$@"
+else
+  status=$?
+  # The builder exits 10 when native File.touch/2 works and no shim is needed.
+  if [ "$status" -eq 10 ]; then
+    exec "$elixir_bin" "$mix_bin" "$@"
+  fi
+  exit "$status"
+fi
